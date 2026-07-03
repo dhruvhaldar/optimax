@@ -25,3 +25,7 @@
 ## 2026-05-03 - Focus Management on Validation Errors
 **Learning:** When client-side form validation triggers an error state (e.g., during custom JSON parsing), users (especially screen-reader and keyboard-only users) can lose their place if focus remains on the submit button. Manually directing focus back to the exact input field that failed validation provides an immediate, frictionless path to correction.
 **Action:** Always accompany field-specific error states with a focus shift back to the invalid input (`document.getElementById(id)?.focus()`) to streamline the correction flow.
+
+## 2024-07-03 - [Accessibility: Image Focus]
+**Learning:** Adding `tabIndex={0}` to purely visual or non-interactive `<img>` tags (even those with `alt` text) adds them to the keyboard focus order. This makes them appear actionable and creates a confusing experience for keyboard-only users, as pressing Enter or Space does nothing.
+**Action:** Avoid adding `tabIndex={0}` or focus styles to static images. Let screen readers announce them naturally via `alt` text without trapping keyboard focus.
