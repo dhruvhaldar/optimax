@@ -196,9 +196,9 @@ const LPSolver = () => {
           disabled={loading}
           className="glass-input w-full"
         >
-          <option value="highs">HiGHS Auto</option>
-          <option value="highs-ds">Dual Simplex (highs-ds)</option>
-          <option value="highs-ipm">Interior Point (highs-ipm)</option>
+          <option value="highs" className="bg-slate-800 text-white">HiGHS Auto</option>
+          <option value="highs-ds" className="bg-slate-800 text-white">Dual Simplex (highs-ds)</option>
+          <option value="highs-ipm" className="bg-slate-800 text-white">Interior Point (highs-ipm)</option>
         </select>
       </div>
       <button

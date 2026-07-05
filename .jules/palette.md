@@ -29,3 +29,7 @@
 ## 2024-07-03 - [Accessibility: Image Focus]
 **Learning:** Adding `tabIndex={0}` to purely visual or non-interactive `<img>` tags (even those with `alt` text) adds them to the keyboard focus order. This makes them appear actionable and creates a confusing experience for keyboard-only users, as pressing Enter or Space does nothing.
 **Action:** Avoid adding `tabIndex={0}` or focus styles to static images. Let screen readers announce them naturally via `alt` text without trapping keyboard focus.
+
+## 2024-07-05 - Native Select Dropdown Visibility in Dark Themes
+**Learning:** When applying light text colors (e.g., `text-white`) to a native `<select>` element for a dark theme, the child `<option>` elements inherit this text color. However, many browsers render the dropdown menu with a system-default background (often white in light mode). This results in invisible white text on a white background for the dropdown options.
+**Action:** Always explicitly define a dark background color (e.g., `bg-slate-800 text-white`) on the `<option>` elements themselves when using native `<select>` dropdowns in dark-themed React applications to guarantee text contrast and visibility regardless of the user's OS theme.
