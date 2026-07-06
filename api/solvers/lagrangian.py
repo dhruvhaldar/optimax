@@ -65,6 +65,9 @@ def solve_lagrangian(costs, weights, capacities):
     b_u = capacities
     all_constraints_sparse = LinearConstraint(A_sub_sparse, b_l, b_u)
 
+    # Optimization: Pre-allocate cost modifier matrix
+    c_sub_all_pre = np.empty((n_tasks, n_agents), order='F')
+
     for k in range(max_iter):
         # Solve Subproblems
         # Maximize sum_j sum_i (lambdas[i] - c_ij) x_ij
@@ -73,12 +76,12 @@ def solve_lagrangian(costs, weights, capacities):
         current_x = np.zeros((n_tasks, n_agents))
         subproblem_obj_sum = 0
 
-        # Optimization: Pre-calculate the cost modifier matrix
-        c_sub_all = costs - lambdas[:, np.newaxis]
+        # Optimization: Use np.subtract with `out=` to avoid allocating a new intermediate 2D array every iteration
+        np.subtract(costs, lambdas[:, np.newaxis], out=c_sub_all_pre)
 
         # Optimization: Flatten the cost matrix to match the global x vector, and solve all subproblems in one milp call.
         # Use .ravel('F') instead of .flatten('F') to prevent creating a deep copy in memory.
-        c_sub_flat = c_sub_all.ravel('F')
+        c_sub_flat = c_sub_all_pre.ravel('F')
 
         # Optimization: Disable the default presolve phase in scipy.optimize.milp.
         # Since we repeatedly solve structurally identical constraint matrices with only
@@ -99,7 +102,8 @@ def solve_lagrangian(costs, weights, capacities):
         # Subgradient: g_i = 1 - sum_j x_ij
         # If sum_j x_ij > 1, we assigned task to multiple agents. g_i < 0 => reduce lambda => reduce reward.
         # If sum_j x_ij = 0, we didn't assign. g_i > 0 => increase lambda => increase reward.
-        g = 1 - np.sum(current_x, axis=1)
+        # Optimization: Use array method .sum(axis=1) for slight speedup over np.sum()
+        g = 1 - current_x.sum(axis=1)
 
         # Check Primal Feasibility
         if np.all(g == 0):
@@ -120,7 +124,8 @@ def solve_lagrangian(costs, weights, capacities):
         # Step size
         # Simple diminishing step
         step = 10.0 / (k + 1)
-        lambdas = lambdas + step * g
+        # Optimization: Update lambdas in place to prevent allocating a new array
+        lambdas += step * g
 
     img_b64 = plot_convergence(lb_history)
 
