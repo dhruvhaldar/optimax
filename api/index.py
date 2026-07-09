@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.gzip import GZipMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional, Dict, Any, Union, Annotated
 import sys
 import os
@@ -112,11 +112,35 @@ class LPParams(BaseModel):
     maximize: bool = False
     method: Annotated[str, Field(pattern=r"^(highs|highs-ds|highs-ipm)$")] = "highs"
 
+    @model_validator(mode='after')
+    def check_dimensions(self) -> 'LPParams':
+        # Security: Prevent numpy dimension mismatch ValueError which bypasses 422 and causes log flooding
+        n_vars = len(self.c)
+        n_constraints = len(self.b_ub)
+        if len(self.A_ub) != n_constraints:
+            raise ValueError(f"A_ub must have {n_constraints} rows to match b_ub")
+        if any(len(row) != n_vars for row in self.A_ub):
+            raise ValueError(f"All rows in A_ub must have {n_vars} columns to match c")
+        if self.bounds is not None and len(self.bounds) != n_vars:
+             raise ValueError(f"bounds must have length {n_vars} to match c")
+        return self
+
 class IPParams(BaseModel):
     c: BoundedFloatList
     A_ub: BoundedConstraintMatrix
     b_ub: BoundedConstraintVector
     maximize: bool = True
+
+    @model_validator(mode='after')
+    def check_dimensions(self) -> 'IPParams':
+        # Security: Prevent numpy dimension mismatch ValueError which bypasses 422 and causes log flooding
+        n_vars = len(self.c)
+        n_constraints = len(self.b_ub)
+        if len(self.A_ub) != n_constraints:
+            raise ValueError(f"A_ub must have {n_constraints} rows to match b_ub")
+        if any(len(row) != n_vars for row in self.A_ub):
+            raise ValueError(f"All rows in A_ub must have {n_vars} columns to match c")
+        return self
 
 class ColGenParams(BaseModel):
     # Security: Prevent Out-Of-Memory (OOM) DoS by limiting roll_length to 100,000
@@ -127,6 +151,19 @@ class LagrangianParams(BaseModel):
     costs: Annotated[List[BoundedFloatList], Field(min_length=1, max_length=MAX_VARS)]
     weights: Annotated[List[BoundedFloatList], Field(min_length=1, max_length=MAX_VARS)]
     capacities: BoundedFloatList
+
+    @model_validator(mode='after')
+    def check_dimensions(self) -> 'LagrangianParams':
+        # Security: Prevent numpy dimension mismatch ValueError which bypasses 422 and causes log flooding
+        n_tasks = len(self.costs)
+        n_agents = len(self.capacities)
+        if any(len(row) != n_agents for row in self.costs):
+            raise ValueError(f"All rows in costs must have {n_agents} columns to match capacities")
+        if len(self.weights) != n_tasks:
+            raise ValueError(f"weights must have {n_tasks} rows to match costs")
+        if any(len(row) != n_agents for row in self.weights):
+            raise ValueError(f"All rows in weights must have {n_agents} columns to match capacities")
+        return self
 
 class Scenario(BaseModel):
     name: SafeString
