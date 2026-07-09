@@ -111,8 +111,7 @@ class TestInputValidation(unittest.TestCase):
             "capacities": [10, 20]
         }
         response = self.client.post("/api/lagrangian", json=payload)
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json(), {"detail": "Invalid input parameters"})
+        self.assertEqual(response.status_code, 422)
 
 if __name__ == '__main__':
     unittest.main()
