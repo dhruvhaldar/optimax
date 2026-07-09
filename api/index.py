@@ -102,12 +102,13 @@ BoundedConstraintVector = Annotated[List[SafeFloat], Field(min_length=1, max_len
 # Security: Enforce strict dimensional constraints on nested arrays to prevent IndexError exceptions (DoS/Log Flooding)
 DemandTuple = Annotated[List[SafeFloat], Field(min_length=2, max_length=2)]
 YieldTuple = Annotated[List[SafeFloat], Field(min_length=3, max_length=3)]
+BoundTuple = Annotated[List[Optional[SafeFloat]], Field(min_length=2, max_length=2)]
 
 class LPParams(BaseModel):
     c: BoundedFloatList
     A_ub: BoundedConstraintMatrix
     b_ub: BoundedConstraintVector
-    bounds: Annotated[Optional[List[Union[List[Optional[SafeFloat]], None]]], Field(max_length=MAX_VARS)] = None
+    bounds: Annotated[Optional[List[Union[BoundTuple, None]]], Field(max_length=MAX_VARS)] = None
     maximize: bool = False
     method: Annotated[str, Field(pattern=r"^(highs|highs-ds|highs-ipm)$")] = "highs"
 
