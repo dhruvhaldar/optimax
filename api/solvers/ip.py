@@ -80,7 +80,8 @@ def solve_ip(c, A_ub, b_ub, maximize=True, max_nodes=1000, skip_plot=False):
     # Check if root solution is integer
     rounded_root_x = np.round(root_res.x)
     dist_root = np.abs(root_res.x - rounded_root_x)
-    is_root_integer = np.all(dist_root <= 1e-5)
+    # Optimization: Use dist_root.max() <= 1e-5 instead of np.all(dist_root <= 1e-5) to avoid allocating an intermediate boolean array, speeding up constraint validation.
+    is_root_integer = dist_root.max() <= 1e-5
 
     if is_root_integer:
         return {
@@ -97,7 +98,8 @@ def solve_ip(c, A_ub, b_ub, maximize=True, max_nodes=1000, skip_plot=False):
     if len(A_ub) > 0:
          # Check A_ub @ x <= b_ub
          lhs = A_ub @ rounded_root_x
-         if np.any(lhs > b_ub + 1e-5):
+         # Optimization: Use (lhs - b_ub).max() > 1e-5 instead of np.any(lhs > b_ub + 1e-5) to avoid allocating an intermediate boolean array.
+         if (lhs - b_ub).max() > 1e-5:
              is_feasible = False
 
     if is_feasible:
@@ -226,7 +228,8 @@ def solve_ip(c, A_ub, b_ub, maximize=True, max_nodes=1000, skip_plot=False):
         # Optimization: Calculate distance to nearest integer once to avoid redundant np.round and np.abs calls
         rounded_x = np.round(res.x)
         dist = np.abs(res.x - rounded_x)
-        is_integer = np.all(dist <= 1e-5)
+        # Optimization: Use dist.max() <= 1e-5 instead of np.all(dist <= 1e-5) to avoid allocating an intermediate boolean array, speeding up constraint validation in tight loops.
+        is_integer = dist.max() <= 1e-5
 
         if is_integer:
             current_node.status = "integer"
