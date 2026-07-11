@@ -15,7 +15,7 @@ async def check_rate_limit(request: Request):
     Dependency to enforce rate limiting on sensitive endpoints.
     Limits requests to RATE_LIMIT_REQUESTS per RATE_LIMIT_DURATION per IP.
     """
-    client_ip = request.client.host
+    client_ip = request.client.host if getattr(request, "client", None) else "unknown"
     # Handle X-Forwarded-For (Vercel/proxies)
     # SECURITY: Use the LAST IP in the list. The first IP can be spoofed by the client
     # sending their own X-Forwarded-For header. The last IP is appended by the
